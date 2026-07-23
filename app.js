@@ -1,0 +1,476 @@
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyKyuxFWYxPyCOClG6LajUaMpT-GHr55AXRHppBhCtTQ5saBOeLeX17T0q-TRrIKlej1g/exec";
+
+let currentDate = '8.27';
+let serverBookedData = {};
+let confirmedBookedData = {};
+let isBookedDataLoaded = false;
+let lastUpdatedAt = null;
+let previousFocus = null;
+
+function generateTimeSlots() {
+    const slots = [];
+    let startHour = 9;
+    let startMin = 0;
+
+    while (true) {
+        let endMin = startMin + 30;
+        let endHour = startHour;
+
+        if (endMin >= 60) {
+            endHour += 1;
+            endMin -= 60;
+        }
+
+        if (startHour >= 18) {
+            break;
+        }
+
+        const startVal = startHour * 60 + startMin;
+        const lunchStart = 11 * 60 + 30;
+        const lunchEnd = 13 * 60;
+
+        if (startVal >= lunchStart && startVal < lunchEnd) {
+            startHour = endHour;
+            startMin = endMin;
+            continue;
+        }
+
+        const startStr = `${String(startHour).padStart(2, '0')}:${String(startMin).padStart(2, '0')}`;
+        const endStr = `${String(endHour).padStart(2, '0')}:${String(endMin).padStart(2, '0')}`;
+
+        slots.push(`${startStr} ~ ${endStr}`);
+
+        startHour = endHour;
+        startMin = endMin;
+    }
+
+    return slots;
+}
+
+const timeTable = generateTimeSlots();
+
+function getBookedDataUrl() {
+    const url = new URL(WEB_APP_URL);
+    url.searchParams.set('_', String(Date.now()));
+    return url.toString();
+}
+
+function getRequiredElement(id) {
+    const element = document.getElementById(id);
+
+    if (!element) {
+        throw new Error(`Missing required element: #${id}`);
+    }
+
+    return element;
+}
+
+function openModal(id) {
+    const modal = getRequiredElement(id);
+
+    previousFocus = document.activeElement;
+    modal.classList.add('active');
+    document.body.classList.add('modal-open');
+    setPageInert(modal);
+    focusFirstModalControl(modal);
+}
+
+function closeModal(id) {
+    const modal = getRequiredElement(id);
+
+    modal.classList.remove('active');
+
+    if (!document.querySelector('.modal.active')) {
+        document.body.classList.remove('modal-open');
+        clearPageInert();
+        restoreFocusAfterModalClose();
+        previousFocus = null;
+    }
+
+    if (id === 'bookingModal') {
+        const form = getRequiredElement('bookingForm');
+        const submitBtn = getRequiredElement('submitBtn');
+        const bookingComplete = getRequiredElement('bookingComplete');
+
+        form.reset();
+        form.hidden = false;
+        bookingComplete.hidden = true;
+        getRequiredElement('bookingModal').setAttribute('aria-labelledby', 'bookingModalTitle');
+        submitBtn.disabled = false;
+        submitBtn.innerText = '예약 확정';
+    }
+}
+
+function restoreFocusAfterModalClose() {
+    if (previousFocus && document.contains(previousFocus) && previousFocus.offsetParent !== null) {
+        previousFocus.focus();
+        return;
+    }
+
+    getRequiredElement('refreshButton').focus();
+}
+
+function getFocusableElements(container) {
+    return Array.from(container.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])'))
+        .filter((element) => !element.disabled && !element.hidden && element.offsetParent !== null);
+}
+
+function focusFirstModalControl(modal) {
+    const focusableElements = getFocusableElements(modal);
+    const firstFocusableElement = focusableElements[0];
+
+    if (firstFocusableElement) {
+        firstFocusableElement.focus();
+    }
+}
+
+function setPageInert(activeModal) {
+    Array.from(document.body.children).forEach((child) => {
+        if (child === activeModal || child.classList.contains('modal')) {
+            return;
+        }
+
+        child.inert = true;
+        child.setAttribute('aria-hidden', 'true');
+    });
+}
+
+function clearPageInert() {
+    Array.from(document.body.children).forEach((child) => {
+        child.inert = false;
+        child.removeAttribute('aria-hidden');
+    });
+}
+
+function formatUpdatedTime(date) {
+    return date.toLocaleTimeString('ko-KR', {
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+function updateRefreshStatus(message) {
+    getRequiredElement('lastUpdatedText').textContent = message;
+}
+
+function setRefreshButtonLoading(isLoading) {
+    const refreshButton = getRequiredElement('refreshButton');
+
+    refreshButton.disabled = isLoading;
+    refreshButton.textContent = isLoading ? '불러오는 중' : '새로고침';
+}
+
+function showLoadingSlots() {
+    const container = getRequiredElement('timeSlotContainer');
+    const loadingText = document.createElement('div');
+    const loadingHeading = document.createElement('span');
+    const loadingBars = document.createElement('div');
+
+    loadingText.className = 'loading-text';
+    loadingHeading.className = 'loading-heading';
+    loadingHeading.textContent = '실시간 예약 현황을 불러오는 중입니다...';
+    loadingBars.className = 'loading-bars';
+
+    Array.from({ length: 4 }).forEach(() => {
+        const loadingBar = document.createElement('div');
+
+        loadingBar.className = 'loading-bar';
+        loadingBars.append(loadingBar);
+    });
+
+    loadingText.append(loadingHeading, loadingBars);
+    container.replaceChildren(loadingText);
+}
+
+function showLoadError() {
+    const container = getRequiredElement('timeSlotContainer');
+    const loadingText = document.createElement('div');
+    const retryButton = document.createElement('button');
+
+    loadingText.className = 'loading-text';
+    loadingText.textContent = '예약 현황을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+
+    retryButton.type = 'button';
+    retryButton.className = 'btn btn-secondary retry-button';
+    retryButton.textContent = '다시 불러오기';
+    retryButton.addEventListener('click', fetchBookedData);
+
+    loadingText.append(retryButton);
+    container.replaceChildren(loadingText);
+}
+
+function formatPhoneNumber(value) {
+    const digits = value.replace(/\D/g, '').slice(0, 11);
+
+    if (digits.length <= 3) {
+        return digits;
+    }
+
+    if (digits.length <= 7) {
+        return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+    }
+
+    return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
+}
+
+function handlePhoneInput(event) {
+    event.target.value = formatPhoneNumber(event.target.value);
+}
+
+function renderSlots() {
+    const container = getRequiredElement('timeSlotContainer');
+    const bookedList = serverBookedData[currentDate] || {};
+
+    if (!isBookedDataLoaded) {
+        showLoadingSlots();
+        return;
+    }
+
+    container.replaceChildren();
+
+    timeTable.forEach((time, index) => {
+        const isBooked = Boolean(bookedList[time]);
+        const slotDiv = document.createElement('button');
+        const status = document.createElement('span');
+        const slotInfo = document.createElement('span');
+        const slotTime = document.createElement('span');
+
+        slotDiv.type = 'button';
+        slotDiv.className = `time-slot ${isBooked ? 'booked' : 'available'}`;
+        slotDiv.disabled = isBooked;
+        slotDiv.style.setProperty('--slot-index', String(index));
+
+        slotInfo.className = 'slot-info';
+        slotTime.className = 'slot-time';
+        slotTime.textContent = time;
+        slotInfo.append(slotTime);
+
+        status.className = `slot-status ${isBooked ? 'status-booked' : 'status-available'}`;
+        status.textContent = isBooked ? '마감' : '신청하기';
+
+        if (!isBooked) {
+            slotDiv.addEventListener('click', () => openBookingForm(time));
+        }
+
+        slotDiv.append(slotInfo, status);
+        container.appendChild(slotDiv);
+    });
+}
+
+function markSlotBooked(date, time) {
+    confirmedBookedData = {
+        ...confirmedBookedData,
+        [date]: {
+            ...(confirmedBookedData[date] || {}),
+            [time]: true
+        }
+    };
+
+    serverBookedData = {
+        ...serverBookedData,
+        [date]: {
+            ...(serverBookedData[date] || {}),
+            [time]: true
+        }
+    };
+
+    if (currentDate === date) {
+        renderSlots();
+    }
+}
+
+function mergeConfirmedBookedData(data) {
+    const mergedData = { ...(data || {}) };
+
+    Object.entries(confirmedBookedData).forEach(([date, bookedList]) => {
+        mergedData[date] = {
+            ...(mergedData[date] || {}),
+            ...bookedList
+        };
+    });
+
+    return mergedData;
+}
+
+function fetchBookedData() {
+    if (!isBookedDataLoaded) {
+        showLoadingSlots();
+    }
+
+    setRefreshButtonLoading(true);
+    updateRefreshStatus('예약 현황 확인 중');
+
+    fetch(getBookedDataUrl(), { cache: 'no-store' })
+        .then((res) => res.json())
+        .then((data) => {
+            serverBookedData = mergeConfirmedBookedData(data);
+            isBookedDataLoaded = true;
+            lastUpdatedAt = new Date();
+            updateRefreshStatus(`마지막 갱신 ${formatUpdatedTime(lastUpdatedAt)}`);
+            renderSlots();
+        })
+        .catch((err) => {
+            console.error("데이터 로드 오류:", err);
+            updateRefreshStatus(lastUpdatedAt ? `최근 갱신 ${formatUpdatedTime(lastUpdatedAt)}` : '예약 현황 확인 실패');
+            if (isBookedDataLoaded) {
+                renderSlots();
+                return;
+            }
+
+            showLoadError();
+        })
+        .finally(() => {
+            setRefreshButtonLoading(false);
+        });
+}
+
+function changeDate(date) {
+    currentDate = date;
+    getRequiredElement('tab1').classList.toggle('active', date === '8.27');
+    getRequiredElement('tab2').classList.toggle('active', date === '8.28');
+    renderSlots();
+}
+
+function openBookingForm(time) {
+    getRequiredElement('selectedDate').value = currentDate;
+    getRequiredElement('selectedTime').value = time;
+    getRequiredElement('displaySchedule').value = `${currentDate === '8.27' ? '8월 27일(목)' : '8월 28일(금)'} ${time}`;
+    openModal('bookingModal');
+}
+
+function scrollToBooking() {
+    getRequiredElement('bookingSection').scrollIntoView({ behavior: 'smooth' });
+}
+
+function submitBooking(e) {
+    e.preventDefault();
+
+    const submitBtn = getRequiredElement('submitBtn');
+    submitBtn.disabled = true;
+    submitBtn.innerText = '전송 중...';
+
+    const date = getRequiredElement('selectedDate').value;
+    const time = getRequiredElement('selectedTime').value;
+    const dept = getRequiredElement('deptName').value;
+    const name = getRequiredElement('userName').value;
+    const phone = formatPhoneNumber(getRequiredElement('userPhone').value);
+
+    const formData = new URLSearchParams();
+    formData.append('date', date);
+    formData.append('time', time);
+    formData.append('dept', dept);
+    formData.append('name', name);
+    formData.append('phone', phone);
+
+    fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: formData
+    })
+        .then((res) => res.json())
+        .then((data) => {
+            if (data.result === 'success') {
+                markSlotBooked(date, time);
+                showBookingComplete(date, time, dept);
+                fetchBookedData();
+                return;
+            }
+
+            if (data.result === 'already_booked') {
+                markSlotBooked(date, time);
+                alert('이미 먼저 마감된 슬롯입니다. 다른 시간을 선택해 주세요.');
+                closeModal('bookingModal');
+                fetchBookedData();
+                return;
+            }
+
+            alert('예약 등록 중 오류가 발생했습니다. 다시 시도해 주세요.');
+            submitBtn.disabled = false;
+            submitBtn.innerText = '예약 확정';
+        })
+        .catch((err) => {
+            console.error('전송 오류:', err);
+            alert('통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+            submitBtn.disabled = false;
+            submitBtn.innerText = '예약 확정';
+        });
+}
+
+function showBookingComplete(date, time, dept) {
+    const form = getRequiredElement('bookingForm');
+    const bookingComplete = getRequiredElement('bookingComplete');
+    const dateText = date === '8.27' ? '8월 27일' : '8월 28일';
+
+    getRequiredElement('completeSchedule').textContent = `일시: ${dateText} ${time}`;
+    getRequiredElement('completeDept').textContent = `신청부서: ${dept}`;
+    getRequiredElement('bookingModal').setAttribute('aria-labelledby', 'completeTitle');
+
+    form.hidden = true;
+    bookingComplete.hidden = false;
+    getRequiredElement('completeTitle').focus();
+}
+
+function bindEvents() {
+    getRequiredElement('bookingShortcut').addEventListener('click', scrollToBooking);
+    getRequiredElement('noticeOpenButton').addEventListener('click', () => openModal('noticeModal'));
+    getRequiredElement('noticeCloseButton').addEventListener('click', () => closeModal('noticeModal'));
+    getRequiredElement('noticeConfirmButton').addEventListener('click', () => closeModal('noticeModal'));
+    getRequiredElement('bookingCloseButton').addEventListener('click', () => closeModal('bookingModal'));
+    getRequiredElement('bookingCancelButton').addEventListener('click', () => closeModal('bookingModal'));
+    getRequiredElement('completeConfirmButton').addEventListener('click', () => closeModal('bookingModal'));
+    getRequiredElement('bookingForm').addEventListener('submit', submitBooking);
+    getRequiredElement('userPhone').addEventListener('input', handlePhoneInput);
+    getRequiredElement('refreshButton').addEventListener('click', fetchBookedData);
+    getRequiredElement('tab1').addEventListener('click', () => changeDate('8.27'));
+    getRequiredElement('tab2').addEventListener('click', () => changeDate('8.28'));
+
+    document.querySelectorAll('.modal').forEach((modal) => {
+        modal.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                closeModal(modal.id);
+            }
+        });
+    });
+
+    document.addEventListener('keydown', (event) => {
+        const activeModal = document.querySelector('.modal.active');
+
+        if (!activeModal) {
+            return;
+        }
+
+        if (event.key === 'Escape') {
+            closeModal(activeModal.id);
+            return;
+        }
+
+        if (event.key !== 'Tab') {
+            return;
+        }
+
+        const focusableElements = getFocusableElements(activeModal);
+        const firstFocusableElement = focusableElements[0];
+        const lastFocusableElement = focusableElements[focusableElements.length - 1];
+
+        if (!firstFocusableElement || !lastFocusableElement) {
+            event.preventDefault();
+            return;
+        }
+
+        if (event.shiftKey && document.activeElement === firstFocusableElement) {
+            event.preventDefault();
+            lastFocusableElement.focus();
+            return;
+        }
+
+        if (!event.shiftKey && document.activeElement === lastFocusableElement) {
+            event.preventDefault();
+            firstFocusableElement.focus();
+        }
+    });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    bindEvents();
+    fetchBookedData();
+});
