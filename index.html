@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>청렴 방탈출 '크리인씬 (CLEAN SCENE)' 예약 시스템</title>
+    <style>
+        /* 1. 기본 스타일 */
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Arial Black', sans-serif;
+            background-color: #0d0d0d;
+            background-image: 
+                linear-gradient(rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.9)),
+                url('https://www.transparenttextures.com/patterns/dark-brick-wall.png');
+            color: #333;
+            margin: 0;
+            padding: 0;
+            line-height: 1.5;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 2. 상단 CAUTION 테이프 고정 */
+        .caution-tape {
+            background-color: #ffcc00;
+            color: #000;
+            font-weight: 900;
+            text-align: center;
+            padding: 6px 0;
+            font-size: 11px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border-top: 2px solid #000;
+            border-bottom: 2px solid #000;
+            position: fixed;
+            width: 100%;
+            z-index: 1001;
+            overflow: hidden;
+            white-space: nowrap;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.8);
+        }
+        .caution-tape::before {
+            content: "CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION";
+            display: inline-block;
+        }
+        .tape-top { top: 0; }
+        .tape-bottom { bottom: 0; }
+
+        /* 3. 메인 컨테이너 */
+        .container {
+            max-width: 680px;
+            width: 92%;
+            margin: 45px auto 70px auto;
+            background-color: #f4f1ea;
+            padding: 0 0 25px 0;
+            position: relative;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.9);
+            border: 1px solid #c8c3b5;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        /* 4. 헤더/배너 영역 */
+        .main-header-banner {
+            position: relative;
+            background-color: #141414;
+            background-image: 
+                linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.7)),
+                url('https://www.transparenttextures.com/patterns/dark-brick-wall.png');
+            padding: 50px 20px 45px 20px;
+            text-align: center;
+            overflow: hidden;
+            border-bottom: 3px solid #ffcc00;
+        }
+
+        .banner-tape {
+            position: absolute;
+            background-color: #ffcc00;
+            color: #000;
+            font-weight: 900;
+            font-size: 10px;
+            padding: 3px 0;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.7);
+            width: 150%;
+            left: -25%;
+            z-index: 1;
+            white-space: nowrap;
+            opacity: 0.85;
+            border-top: 1px solid #000;
+            border-bottom: 1px solid #000;
+            pointer-events: none;
+        }
+        .banner-tape-1 {
+            top: 12px;
+            transform: rotate(-5deg);
+        }
+        .banner-tape-2 {
+            bottom: 12px;
+            transform: rotate(4deg);
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 2;
+            padding: 10px 0;
+        }
+        .sub-tag {
+            display: inline-block;
+            color: #e5e5e5;
+            font-size: 15px;
+            font-weight: 900;
+            letter-spacing: 5px;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.9), 0 0 10px rgba(0,0,0,0.8);
+        }
+        
+        .main-title {
+            font-size: 46px;
+            font-weight: 900;
+            color: #ffffff;
+            margin: 0;
+            letter-spacing: -1.5px;
+            font-family: 'Arial Black', 'Impact', 'Malgun Gothic', sans-serif;
+            font-style: italic;
+            text-shadow: 
+                4px 4px 0px #000, 
+                -2px -2px 0 #000, 
+                2px -2px 0 #000, 
+                -2px 2px 0 #000, 
+                2px 2px 0 #000,
+                0px 6px 15px rgba(0,0,0,0.9);
+            line-height: 1.1;
+        }
+        
+        .english-title {
+            font-size: 18px;
+            color: #e0e0e0;
+            font-weight: 900;
+            letter-spacing: 7px;
+            margin-top: 8px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.9);
+            font-family: 'Arial Black', sans-serif;
+        }
+
+        /* 5. 본문 패딩 */
+        .content-body {
+            padding: 22px 20px 0 20px;
+        }
+
+        /* 메뉴 버튼 영역 */
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 22px;
+        }
+        .btn {
+            flex: 1;
+            padding: 14px 10px;
+            font-size: 15px;
+            font-weight: bold;
+            text-align: center;
+            border: 2px solid #333;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-radius: 6px;
+            touch-action: manipulation;
+        }
+        .btn-primary {
+            background-color: #b71c1c;
+            color: white;
+            border-color: #801010;
+        }
+        .btn-primary:active, .btn-primary:hover {
+            background-color: #801010;
+        }
+        .btn-secondary {
+            background-color: #333;
+            color: white;
+        }
+        .btn-secondary:active, .btn-secondary:hover {
+            background-color: #1a1a1a;
+        }
+
+        /* 6. 날짜 선택 탭 */
+        .section-title {
+            font-size: 16px;
+            color: #000;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .date-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .tab {
+            flex: 1;
+            padding: 12px 5px;
+            text-align: center;
+            background-color: #e2e0d9;
+            border: 1px solid #c4c1b5;
+            cursor: pointer;
+            font-weight: bold;
+            color: #555;
+            font-size: 14px;
+            border-radius: 4px;
+            touch-action: manipulation;
+        }
+        .tab.active {
+            background-color: #333;
+            color: white;
+            border-color: #333;
+        }
+
+        /* 7. 타임 슬롯 디자인 */
+        .time-slot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 13px 16px;
+            background-color: #fff;
+            border: 1px solid #dcd7ca;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            position: relative;
+        }
+        
+        .time-slot.available {
+            border-left: 6px solid #b71c1c;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .time-slot.available:active, .time-slot.available:hover {
+            background-color: #fffaf0;
+            border-color: #b71c1c;
+        }
+
+        .time-slot.booked {
+            background-color: #e8e6e0;
+            color: #888;
+            border-left: 6px solid #aaa;
+        }
+
+        .slot-info { 
+            display: flex; 
+            flex-direction: column; 
+        }
+        .slot-time { 
+            font-size: 15px; 
+            font-weight: 900; 
+            color: #000; 
+        }
+        .time-slot.booked .slot-time { 
+            color: #888; 
+        }
+        
+        .slot-status { 
+            font-size: 13px; 
+            font-weight: bold; 
+            padding: 4px 10px;
+            border-radius: 4px;
+        }
+        .status-available { 
+            background-color: #ffebee;
+            color: #b71c1c; 
+            border: 1px solid #ffcdd2;
+        }
+        .status-booked { 
+            background-color: #e0e0e0;
+            color: #666; 
+        }
+
+        .loading-text {
+            text-align: center;
+            padding: 30px;
+            font-weight: bold;
+            color: #666;
+        }
+
+        /* 8. 모달 (팝업) */
+        .modal {
+            display: none; 
+            position: fixed; 
+            top: 0; left: 0; 
+            width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.85); 
+            justify-content: center; 
+            align-items: center;
+            z-index: 1002; 
+            padding: 15px;
+            overflow-y: auto;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background-color: #f4f1ea; 
+            border-radius: 8px; 
+            max-width: 480px; 
+            width: 100%;
+            padding: 24px 20px; 
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8); 
+            position: relative;
+            border: 3px solid #333;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            font-size: 18px; 
+            font-weight: bold; 
+            color: #000; 
+            margin-bottom: 18px;
+            border-bottom: 2px solid #333; 
+            padding-bottom: 8px; 
+        }
+        .modal-close { 
+            position: absolute; 
+            top: 15px; 
+            right: 18px; 
+            font-size: 24px; 
+            cursor: pointer; 
+            color: #333; 
+            line-height: 1;
+        }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: bold; font-size: 13px; color: #000; }
+        .form-group input {
+            width: 100%; 
+            padding: 12px; 
+            border: 2px solid #333; 
+            border-radius: 6px;
+            background-color: #fff; 
+            font-size: 14px; 
+            font-family: inherit;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #b71c1c;
+        }
+        .notice-list { padding-left: 18px; margin: 0; color: #333; }
+        .notice-list li { margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
+
+        @media (max-width: 480px) {
+            .container { margin-top: 40px; }
+            .main-title { font-size: 36px; }
+            .sub-tag { font-size: 13px; letter-spacing: 3px; }
+            .english-title { font-size: 14px; letter-spacing: 5px; }
+            .btn { font-size: 14px; padding: 12px 6px; }
+            .slot-time { font-size: 14px; }
+            .slot-status { font-size: 12px; padding: 3px 8px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="caution-tape tape-top"></div>
+
+<div class="container">
+    <div class="main-header-banner">
+        <div class="banner-tape banner-tape-1">CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION</div>
+        <div class="banner-tape banner-tape-2">CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION CAUTION</div>
+        <div class="header-content">
+            <div class="sub-tag">청 렴 방 탈 출</div>
+            <h1 class="main-title">크리인씬</h1>
+            <div class="english-title">CLEAN SCENE</div>
+        </div>
+    </div>
+
+    <div class="content-body">
+        <div class="nav-buttons">
+            <button class="btn btn-primary" onclick="scrollToBooking()">방탈출 예약하기</button>
+            <button class="btn btn-secondary" onclick="openModal('noticeModal')">참여 유의사항</button>
+        </div>
+
+        <div id="bookingSection" class="booking-section">
+            <div class="section-title">[ 원하시는 일정을 선택해 주세요 ]</div>
+            
+            <div class="date-tabs">
+                <div class="tab active" id="tab1" onclick="changeDate('8.27')">8월 27일 (목)</div>
+                <div class="tab" id="tab2" onclick="changeDate('8.28')">8월 28일 (금)</div>
+            </div>
+
+            <div id="timeSlotContainer">
+                <div class="loading-text">⏳ 실시간 예약 현황을 불러오는 중입니다...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="caution-tape tape-bottom"></div>
+
+<!-- 유의사항 모달 -->
+<div id="noticeModal" class="modal">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeModal('noticeModal')">&times;</span>
+        <div class="modal-header">■ 참여 전 유의사항</div>
+        <ul class="notice-list">
+            <li>본 방탈출은 부서 단위(4인 팀)로 참여 가능합니다. <strong>(슬롯당 1개 부서 한정)</strong></li>
+            <li>운영시간: 09:00 ~ 18:00 (30분 단위 진행 / 11:30~13:00 제외)</li>
+            <li>원활한 정비 및 진행을 위해 예약 시간 <strong>10분 전</strong>까지 본사 3층 상시감사장(감사실 옆)에 도착해 주시기 바랍니다.</li>
+            <li>부장님 참가 시 제한시간 +3분 추가 혜택이 적용됩니다.</li>
+        </ul>
+        <button class="btn btn-secondary" style="width:100%; margin-top:20px; padding:12px;" onclick="closeModal('noticeModal')">확인</button>
+    </div>
+</div>
+
+<!-- 예약 신청 모달 -->
+<div id="bookingModal" class="modal">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeModal('bookingModal')">&times;</span>
+        <div class="modal-header">■ 방탈출 예약 신청</div>
+        <form id="bookingForm" onsubmit="submitBooking(event)">
+            <input type="hidden" id="selectedDate" name="date">
+            <input type="hidden" id="selectedTime" name="time">
+            
+            <div class="form-group">
+                <label>선택한 예약 일정</label>
+                <input type="text" id="displaySchedule" readonly style="background-color: #e8e6e0; border-color: #c4c1b5; font-weight: bold; color: #000;">
+            </div>
+            <div class="form-group">
+                <label for="deptName">신청 부서명</label>
+                <input type="text" id="deptName" required placeholder="예: 청렴감찰부">
+            </div>
+            <div class="form-group">
+                <label for="userName">예약자 이름</label>
+                <input type="text" id="userName" required placeholder="예: 홍길동">
+            </div>
+            <div class="form-group">
+                <label for="userPhone">예약자 연락처 (휴대폰 번호)</label>
+                <input type="tel" id="userPhone" required placeholder="예: 010-1234-5678 또는 01012345678" >
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button type="button" class="btn btn-secondary" style="margin: 0; padding:12px;" onclick="closeModal('bookingModal')">취소</button>
+                <button type="submit" id="submitBtn" class="btn btn-primary" style="margin: 0; padding:12px;">예약 확정</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // 복사해주신 구글 Apps Script Web App URL 연동 완료
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyKyuxFWYxPyCOClG6LajUaMpT-GHr55AXRHppBhCtTQ5saBOeLeX17T0q-TRrIKlej1g/exec";
+
+    let currentDate = '8.27';
+    let serverBookedData = {};
+
+    // 09:00 ~ 18:00 (30분 단위, 11:30~13:00 제외)
+    function generateTimeSlots() {
+        const slots = [];
+        let startHour = 9; 
+        let startMin = 0;
+        
+        while (true) {
+            let endMin = startMin + 30; 
+            let endHour = startHour;
+            
+            if (endMin >= 60) { 
+                endHour += 1; 
+                endMin -= 60; 
+            }
+            
+            if (startHour >= 18) break;
+            
+            const startVal = startHour * 60 + startMin;
+            const lunchStart = 11 * 60 + 30; // 11:30
+            const lunchEnd = 13 * 60;        // 13:00
+            
+            if (startVal >= lunchStart && startVal < lunchEnd) {
+                startHour = endHour;
+                startMin = endMin;
+                continue;
+            }
+            
+            const startStr = `${String(startHour).padStart(2, '0')}:${String(startMin).padStart(2, '0')}`;
+            const endStr = `${String(endHour).padStart(2, '0')}:${String(endMin).padStart(2, '0')}`;
+            
+            slots.push(`${startStr} ~ ${endStr}`);
+            
+            startHour = endHour;
+            startMin = endMin;
+        }
+        return slots;
+    }
+
+    const timeTable = generateTimeSlots();
+
+    // 구글 시트에서 실시간 마감 데이터 받아오기
+    function fetchBookedData() {
+        fetch(WEB_APP_URL)
+            .then(res => res.json())
+            .then(data => {
+                serverBookedData = data || {};
+                renderSlots();
+            })
+            .catch(err => {
+                console.error("데이터 로드 오류:", err);
+                renderSlots();
+            });
+    }
+
+    function renderSlots() {
+        const container = document.getElementById('timeSlotContainer');
+        container.innerHTML = '';
+        const bookedList = serverBookedData[currentDate] || {};
+
+        timeTable.forEach((time) => {
+            const isBooked = bookedList[time] || false;
+            
+            const slotDiv = document.createElement('div');
+            slotDiv.className = `time-slot ${isBooked ? 'booked' : 'available'}`;
+            
+            if (isBooked) {
+                slotDiv.innerHTML = `
+                    <div class="slot-info">
+                        <span class="slot-time">${time}</span>
+                    </div>
+                    <span class="slot-status status-booked">마감</span>
+                `;
+            } else {
+                slotDiv.innerHTML = `
+                    <div class="slot-info">
+                        <span class="slot-time">${time}</span>
+                    </div>
+                    <span class="slot-status status-available">신청하기</span>
+                `;
+                slotDiv.onclick = () => openBookingForm(time);
+            }
+            container.appendChild(slotDiv);
+        });
+    }
+
+    function changeDate(date) {
+        currentDate = date;
+        document.getElementById('tab1').classList.toggle('active', date === '8.27');
+        document.getElementById('tab2').classList.toggle('active', date === '8.28');
+        renderSlots();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('active'); }
+    function closeModal(id) { 
+        document.getElementById(id).classList.remove('active'); 
+        if(id === 'bookingModal') { 
+            document.getElementById('bookingForm').reset(); 
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = false;
+            submitBtn.innerText = '예약 확정';
+        }
+    }
+
+    function openBookingForm(time) {
+        document.getElementById('selectedDate').value = currentDate;
+        document.getElementById('selectedTime').value = time;
+        const dateText = currentDate === '8.27' ? '8월 27일(목)' : '8월 28일(금)';
+        document.getElementById('displaySchedule').value = `${dateText} ${time}`;
+        openModal('bookingModal');
+    }
+
+    function scrollToBooking() {
+        document.getElementById('bookingSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // 구글 시트로 신청 정보 전송
+    function submitBooking(e) {
+        e.preventDefault();
+        
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = true;
+        submitBtn.innerText = '전송 중...';
+
+        const date = document.getElementById('selectedDate').value;
+        const time = document.getElementById('selectedTime').value;
+        const dept = document.getElementById('deptName').value;
+        const name = document.getElementById('userName').value;
+        const phone = document.getElementById('userPhone').value;
+
+        const formData = new URLSearchParams();
+        formData.append('date', date);
+        formData.append('time', time);
+        formData.append('dept', dept);
+        formData.append('name', name);
+        formData.append('phone', phone);
+
+        fetch(WEB_APP_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.result === 'success') {
+                alert(`[예약 신청 완료]\n일시: ${date === '8.27' ? '8월 27일' : '8월 28일'} ${time}\n신청부서: ${dept}\n\n예약 정보가 정상 등록되었습니다.`);
+                closeModal('bookingModal');
+                fetchBookedData(); // 데이터 재로딩
+            } else if (data.result === 'already_booked') {
+                alert('이미 먼저 마감된 슬롯입니다. 다른 시간을 선택해 주세요.');
+                closeModal('bookingModal');
+                fetchBookedData();
+            } else {
+                alert('예약 등록 중 오류가 발생했습니다. 다시 시도해 주세요.');
+                submitBtn.disabled = false;
+                submitBtn.innerText = '예약 확정';
+            }
+        })
+        .catch(err => {
+            console.error('전송 오류:', err);
+            alert('통신 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+            submitBtn.disabled = false;
+            submitBtn.innerText = '예약 확정';
+        });
+    }
+
+    window.onload = function() {
+        fetchBookedData();
+    };
+</script>
+
+</body>
+</html>
