@@ -36,6 +36,19 @@
                 <span id="lastUpdatedText">예약 현황 확인 중</span>
                 <button class="refresh-button" id="refreshButton" type="button">새로고침</button>
             </div>
+
+            <div class="reservation-search" aria-labelledby="reservationSearchTitle">
+                <div class="search-header">
+                    <div>
+                        <div id="reservationSearchTitle" class="search-title">예약 검색</div>
+                        <div class="search-subtitle">부서명 또는 예약자명으로 확인</div>
+                    </div>
+                    <button class="search-clear" id="reservationSearchClear" type="button" hidden>초기화</button>
+                </div>
+                <label class="visually-hidden" for="reservationSearchInput">부서명 또는 예약자명 검색</label>
+                <input type="search" id="reservationSearchInput" class="search-input" autocomplete="off" placeholder="예: 청렴감찰부 또는 홍길동">
+                <div id="reservationSearchResults" class="search-results" role="status" aria-live="polite"></div>
+            </div>
             
             <div class="date-tabs">
                 <button class="tab active" id="tab1" type="button">8월 27일 (목)</button>
@@ -81,7 +94,8 @@
             </div>
             <div class="form-group">
                 <label for="deptName">신청 부서명</label>
-                <input type="text" id="deptName" required placeholder="예: 청렴감찰부">
+                <input type="text" id="deptName" required list="deptSuggestions" autocomplete="organization" placeholder="예: 청렴감찰부">
+                <datalist id="deptSuggestions"></datalist>
             </div>
             <div class="form-group">
                 <label for="userName">예약자 이름</label>

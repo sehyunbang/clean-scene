@@ -3,6 +3,9 @@ const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyKyuxFWYxPyCOClG6L
 let currentDate = '8.27';
 let serverBookedData = {};
 let confirmedBookedData = {};
+let reservationRecords = [];
+let confirmedReservationRecords = [];
+let departmentNames = [];
 let isBookedDataLoaded = false;
 let lastUpdatedAt = null;
 let previousFocus = null;
@@ -217,6 +220,200 @@ function handlePhoneInput(event) {
     event.target.value = formatPhoneNumber(event.target.value);
 }
 
+function normalizeSearchText(value) {
+    return String(value || '').trim().replace(/\s+/g, '').toLowerCase();
+}
+
+function getDateLabel(date) {
+    if (date === '8.27') {
+        return '8월 27일';
+    }
+
+    if (date === '8.28') {
+        return '8월 28일';
+    }
+
+    return date;
+}
+
+function fuzzyMatch(value, query) {
+    const normalizedValue = normalizeSearchText(value);
+    const normalizedQuery = normalizeSearchText(query);
+    let searchIndex = 0;
+
+    if (!normalizedQuery) {
+        return true;
+    }
+
+    if (normalizedValue.includes(normalizedQuery)) {
+        return true;
+    }
+
+    for (const character of normalizedQuery) {
+        searchIndex = normalizedValue.indexOf(character, searchIndex);
+
+        if (searchIndex === -1) {
+            return false;
+        }
+
+        searchIndex += 1;
+    }
+
+    return true;
+}
+
+function uniqueStrings(values) {
+    return Array.from(new Set(values.map((value) => String(value || '').trim()).filter(Boolean)))
+        .sort((a, b) => a.localeCompare(b, 'ko-KR'));
+}
+
+function normalizeReservationRecord(record) {
+    if (!record || typeof record !== 'object') {
+        return null;
+    }
+
+    const date = String(record.date || record.day || '').trim();
+    const time = String(record.time || record.slot || '').trim();
+    const dept = String(record.dept || record.department || record.departmentName || '').trim();
+    const name = String(record.name || record.userName || record.reserver || record.reserverName || '').trim();
+
+    if (!date || !time || (!dept && !name)) {
+        return null;
+    }
+
+    return { date, time, dept, name };
+}
+
+function normalizeBookedResponse(data) {
+    const booked = data && typeof data === 'object'
+        ? data.booked || data.bookedData || data.slots || data
+        : {};
+    const rawRecords = Array.isArray(data && data.reservations)
+        ? data.reservations
+        : Array.isArray(data && data.records)
+            ? data.records
+            : [];
+    const rawDepartments = Array.isArray(data && data.departments)
+        ? data.departments
+        : Array.isArray(data && data.departmentNames)
+            ? data.departmentNames
+            : [];
+    const records = rawRecords.map(normalizeReservationRecord).filter(Boolean);
+    const departments = uniqueStrings([
+        ...rawDepartments,
+        ...records.map((record) => record.dept)
+    ]);
+
+    return { booked, records, departments };
+}
+
+function mergeReservationRecords(records) {
+    const seen = new Set();
+
+    return [...records, ...confirmedReservationRecords].filter((record) => {
+        const key = `${record.date}\n${record.time}\n${record.dept}\n${record.name}`;
+
+        if (seen.has(key)) {
+            return false;
+        }
+
+        seen.add(key);
+        return true;
+    });
+}
+
+function rememberReservationRecord(date, time, dept, name) {
+    const record = normalizeReservationRecord({ date, time, dept, name });
+
+    if (!record) {
+        return;
+    }
+
+    confirmedReservationRecords = mergeReservationRecords([record]);
+    reservationRecords = mergeReservationRecords(reservationRecords);
+    departmentNames = uniqueStrings([...departmentNames, record.dept]);
+    renderDepartmentSuggestions(getRequiredElement('deptName').value);
+    renderReservationSearch();
+}
+
+function renderDepartmentSuggestions(query) {
+    const datalist = getRequiredElement('deptSuggestions');
+    const rankedDepartments = departmentNames
+        .filter((department) => fuzzyMatch(department, query))
+        .slice(0, 12);
+
+    datalist.replaceChildren(...rankedDepartments.map((department) => {
+        const option = document.createElement('option');
+
+        option.value = department;
+        return option;
+    }));
+}
+
+function renderReservationSearch() {
+    const input = getRequiredElement('reservationSearchInput');
+    const clearButton = getRequiredElement('reservationSearchClear');
+    const results = getRequiredElement('reservationSearchResults');
+    const query = input.value.trim();
+
+    clearButton.hidden = !query;
+    results.replaceChildren();
+
+    if (!query) {
+        return;
+    }
+
+    if (normalizeSearchText(query).length < 2) {
+        const message = document.createElement('div');
+
+        message.className = 'search-message';
+        message.textContent = '검색어를 2글자 이상 입력해 주세요.';
+        results.append(message);
+        return;
+    }
+
+    if (reservationRecords.length === 0) {
+        const message = document.createElement('div');
+
+        message.className = 'search-message';
+        message.textContent = '시트 API가 검색용 예약 상세 목록을 아직 내려주지 않습니다.';
+        results.append(message);
+        return;
+    }
+
+    const matches = reservationRecords
+        .filter((record) => fuzzyMatch(record.dept, query) || fuzzyMatch(record.name, query))
+        .slice(0, 8);
+
+    if (matches.length === 0) {
+        const message = document.createElement('div');
+
+        message.className = 'search-message';
+        message.textContent = '일치하는 예약이 없습니다.';
+        results.append(message);
+        return;
+    }
+
+    matches.forEach((record) => {
+        const item = document.createElement('div');
+        const main = document.createElement('div');
+        const date = document.createElement('div');
+        const meta = document.createElement('div');
+
+        item.className = 'search-result';
+        main.className = 'search-result-main';
+        date.className = 'search-result-date';
+        meta.className = 'search-result-meta';
+
+        main.textContent = record.dept || '부서명 미기재';
+        date.textContent = `${getDateLabel(record.date)} ${record.time}`;
+        meta.textContent = `예약자: ${record.name || '미기재'}`;
+
+        item.append(main, date, meta);
+        results.append(item);
+    });
+}
+
 function renderSlots() {
     const container = getRequiredElement('timeSlotContainer');
     const bookedList = serverBookedData[currentDate] || {};
@@ -257,7 +454,7 @@ function renderSlots() {
     });
 }
 
-function markSlotBooked(date, time) {
+function markSlotBooked(date, time, record) {
     confirmedBookedData = {
         ...confirmedBookedData,
         [date]: {
@@ -276,6 +473,10 @@ function markSlotBooked(date, time) {
 
     if (currentDate === date) {
         renderSlots();
+    }
+
+    if (record) {
+        rememberReservationRecord(date, time, record.dept, record.name);
     }
 }
 
@@ -303,10 +504,20 @@ function fetchBookedData() {
     fetch(getBookedDataUrl(), { cache: 'no-store' })
         .then((res) => res.json())
         .then((data) => {
-            serverBookedData = mergeConfirmedBookedData(data);
+            const normalizedData = normalizeBookedResponse(data);
+
+            serverBookedData = mergeConfirmedBookedData(normalizedData.booked);
+            reservationRecords = mergeReservationRecords(normalizedData.records);
+            departmentNames = uniqueStrings([
+                ...normalizedData.departments,
+                ...departmentNames,
+                ...reservationRecords.map((record) => record.dept)
+            ]);
             isBookedDataLoaded = true;
             lastUpdatedAt = new Date();
             updateRefreshStatus(`마지막 갱신 ${formatUpdatedTime(lastUpdatedAt)}`);
+            renderDepartmentSuggestions(getRequiredElement('deptName').value);
+            renderReservationSearch();
             renderSlots();
         })
         .catch((err) => {
@@ -370,7 +581,7 @@ function submitBooking(e) {
         .then((res) => res.json())
         .then((data) => {
             if (data.result === 'success') {
-                markSlotBooked(date, time);
+                markSlotBooked(date, time, { dept, name });
                 showBookingComplete(date, time, dept);
                 fetchBookedData();
                 return;
@@ -419,6 +630,15 @@ function bindEvents() {
     getRequiredElement('bookingCancelButton').addEventListener('click', () => closeModal('bookingModal'));
     getRequiredElement('completeConfirmButton').addEventListener('click', () => closeModal('bookingModal'));
     getRequiredElement('bookingForm').addEventListener('submit', submitBooking);
+    getRequiredElement('reservationSearchInput').addEventListener('input', renderReservationSearch);
+    getRequiredElement('reservationSearchClear').addEventListener('click', () => {
+        getRequiredElement('reservationSearchInput').value = '';
+        renderReservationSearch();
+        getRequiredElement('reservationSearchInput').focus();
+    });
+    getRequiredElement('deptName').addEventListener('input', (event) => {
+        renderDepartmentSuggestions(event.target.value);
+    });
     getRequiredElement('userPhone').addEventListener('input', handlePhoneInput);
     getRequiredElement('refreshButton').addEventListener('click', fetchBookedData);
     getRequiredElement('tab1').addEventListener('click', () => changeDate('8.27'));

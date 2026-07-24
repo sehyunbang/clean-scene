@@ -24,7 +24,44 @@ The Apps Script Web App must enforce the real protection rules. At minimum:
 - Use a lock around booking writes so two users cannot reserve the same slot at the same time.
 - Check the target slot again inside the locked section before writing.
 - Return only coarse status values such as `success`, `already_booked`, or `error`.
-- Never return sheet rows, internal IDs, stack traces, or configuration values to the browser.
+- Never return internal IDs, stack traces, configuration values, or raw sheet rows to the browser.
+- If reservation search is enabled, return only the minimum public fields needed by the page, for example `date`, `time`, `dept`, and optionally `name`.
+- Do not return phone numbers to GitHub Pages. A visitor can inspect every field returned by the Apps Script API.
+
+## Search Data Contract
+
+The current public client accepts the original booked-slot map:
+
+```json
+{
+  "8.27": {
+    "09:00 ~ 09:30": true
+  }
+}
+```
+
+For department suggestions and reservation search, the Apps Script Web App can return this expanded shape:
+
+```json
+{
+  "booked": {
+    "8.27": {
+      "09:00 ~ 09:30": true
+    }
+  },
+  "departments": ["청렴감찰부"],
+  "reservations": [
+    {
+      "date": "8.27",
+      "time": "09:00 ~ 09:30",
+      "dept": "청렴감찰부",
+      "name": "홍길동"
+    }
+  ]
+}
+```
+
+Because this page is public, including `name` makes reserver names public. If that is not acceptable, omit `name` and search only by department, or put search behind an authenticated server endpoint.
 
 ## If the Web App URL Leaks
 
