@@ -1,4 +1,4 @@
-const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyKyuxFWYxPyCOClG6LajUaMpT-GHr55AXRHppBhCtTQ5saBOeLeX17T0q-TRrIKlej1g/exec";
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycby1u87Mq8GSeFubjHCiD34a257CWznsaA23KqNEYqMhFTkToJqFunCGCDpr3SB-6Pcvjg/exec";
 
 let currentDate = '8.27';
 let serverBookedData = {};
