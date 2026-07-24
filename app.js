@@ -610,6 +610,16 @@ function scrollToBooking() {
     getRequiredElement('bookingSection').scrollIntoView({ behavior: 'smooth' });
 }
 
+function openReservationSearch() {
+    const searchInput = getRequiredElement('reservationSearchInput');
+
+    openModal('reservationSearchModal');
+    window.setTimeout(() => {
+        searchInput.focus();
+        searchInput.select();
+    }, 80);
+}
+
 function submitBooking(e) {
     e.preventDefault();
 
@@ -688,6 +698,8 @@ function showBookingComplete(date, time, dept) {
 
 function bindEvents() {
     getRequiredElement('bookingShortcut').addEventListener('click', scrollToBooking);
+    getRequiredElement('reservationSearchShortcut').addEventListener('click', openReservationSearch);
+    getRequiredElement('reservationSearchCloseButton').addEventListener('click', () => closeModal('reservationSearchModal'));
     getRequiredElement('noticeOpenButton').addEventListener('click', () => openModal('noticeModal'));
     getRequiredElement('noticeCloseButton').addEventListener('click', () => closeModal('noticeModal'));
     getRequiredElement('noticeConfirmButton').addEventListener('click', () => closeModal('noticeModal'));

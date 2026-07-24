@@ -165,13 +165,13 @@ body.modal-open {
 
 /* 메뉴 버튼 영역 */
 .nav-buttons {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
     gap: 10px;
     margin-bottom: 22px;
 }
 
 .btn {
-    flex: 1;
     padding: 14px 10px;
     font-size: 15px;
     font-family: inherit;
@@ -223,6 +223,16 @@ body.modal-open {
 
 .btn-secondary:active, .btn-secondary:hover {
     background-color: #1a1a1a;
+}
+
+.btn-accent {
+    background-color: #ffcc00;
+    color: #111;
+    border-color: #8f6f00;
+}
+
+.btn-accent:active, .btn-accent:hover {
+    background-color: #e3b400;
 }
 
 .button-full {
@@ -595,6 +605,10 @@ body.modal-open {
     animation: modal-enter 0.22s ease forwards;
 }
 
+.search-modal-content {
+    max-width: 520px;
+}
+
 .modal-header {
     font-size: 18px;
     font-weight: bold;
@@ -826,6 +840,14 @@ body.modal-open {
     font-weight: 700;
 }
 
+.reservation-search-modal {
+    margin: 0;
+    padding: 0;
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+}
+
 @media (max-width: 480px) {
     .container {
         margin-top: 40px;
@@ -848,6 +870,14 @@ body.modal-open {
     .btn {
         font-size: 14px;
         padding: 12px 6px;
+    }
+
+    .nav-buttons {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    #bookingShortcut {
+        grid-column: 1 / -1;
     }
 
     .booking-status-bar {

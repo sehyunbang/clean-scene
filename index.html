@@ -27,6 +27,7 @@
     <div class="content-body">
         <div class="nav-buttons">
             <button class="btn btn-primary" id="bookingShortcut" type="button">방탈출 예약하기</button>
+            <button class="btn btn-accent" id="reservationSearchShortcut" type="button">예약 확인</button>
             <button class="btn btn-secondary" id="noticeOpenButton" type="button">참여 유의사항</button>
         </div>
 
@@ -37,19 +38,6 @@
                 <button class="refresh-button" id="refreshButton" type="button">새로고침</button>
             </div>
 
-            <div class="reservation-search" aria-labelledby="reservationSearchTitle">
-                <div class="search-header">
-                    <div>
-                        <div id="reservationSearchTitle" class="search-title">예약 검색</div>
-                        <div class="search-subtitle">부서명 또는 예약자명으로 확인</div>
-                    </div>
-                    <button class="search-clear" id="reservationSearchClear" type="button" hidden>초기화</button>
-                </div>
-                <label class="visually-hidden" for="reservationSearchInput">부서명 또는 예약자명 검색</label>
-                <input type="search" id="reservationSearchInput" class="search-input" autocomplete="off" placeholder="예: 청렴감찰부 또는 홍길동">
-                <div id="reservationSearchResults" class="search-results" role="status" aria-live="polite"></div>
-            </div>
-            
             <div class="date-tabs">
                 <button class="tab active" id="tab1" type="button">8월 27일 (목)</button>
                 <button class="tab" id="tab2" type="button">8월 28일 (금)</button>
@@ -63,6 +51,25 @@
 </div>
 
 <div class="caution-tape tape-bottom"></div>
+
+<div id="reservationSearchModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="reservationSearchModalTitle">
+    <div class="modal-content search-modal-content">
+        <button class="modal-close" id="reservationSearchCloseButton" type="button" aria-label="예약 확인 닫기">&times;</button>
+        <div class="modal-header" id="reservationSearchModalTitle">■ 예약 확인</div>
+        <div class="reservation-search reservation-search-modal">
+            <div class="search-header">
+                <div>
+                    <div class="search-title">예약 검색</div>
+                    <div class="search-subtitle">부서명 또는 예약자명으로 확인</div>
+                </div>
+                <button class="search-clear" id="reservationSearchClear" type="button" hidden>초기화</button>
+            </div>
+            <label class="visually-hidden" for="reservationSearchInput">부서명 또는 예약자명 검색</label>
+            <input type="search" id="reservationSearchInput" class="search-input" autocomplete="off" placeholder="예: 청렴감찰부 또는 홍길동">
+            <div id="reservationSearchResults" class="search-results" role="status" aria-live="polite"></div>
+        </div>
+    </div>
+</div>
 
 <!-- 유의사항 모달 -->
 <div id="noticeModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="noticeModalTitle">
