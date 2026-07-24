@@ -94,16 +94,19 @@
             </div>
             <div class="form-group">
                 <label for="deptName">신청 부서명</label>
-                <input type="text" id="deptName" required list="deptSuggestions" autocomplete="organization" placeholder="예: 청렴감찰부">
-                <datalist id="deptSuggestions"></datalist>
+                <div class="dept-input-wrap">
+                    <input type="text" id="deptName" required autocomplete="organization" aria-controls="deptSuggestions" aria-expanded="false" placeholder="예: 청렴감찰부">
+                    <button type="button" id="deptSuggestionToggle" class="dept-suggestion-toggle" aria-label="부서명 추천 펼치기" aria-controls="deptSuggestions" aria-expanded="false">▾</button>
+                </div>
+                <div id="deptSuggestions" class="dept-suggestions" role="listbox" aria-label="부서명 추천" hidden></div>
             </div>
             <div class="form-group">
                 <label for="userName">예약자 이름</label>
                 <input type="text" id="userName" required placeholder="예: 홍길동">
             </div>
             <div class="form-group">
-                <label for="userPhone">예약자 연락처 (휴대폰 번호)</label>
-                <input type="tel" id="userPhone" required inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="예: 010-1234-5678 또는 01012345678">
+                <label for="userPhone">예약자 연락처 (사내번호)</label>
+                <input type="tel" id="userPhone" required inputmode="numeric" autocomplete="tel" maxlength="12" placeholder="예: 02-2660-0000 또는 끝 4자리">
             </div>
             
             <div class="modal-actions">
