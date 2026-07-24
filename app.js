@@ -5,7 +5,6 @@ let serverBookedData = {};
 let confirmedBookedData = {};
 let reservationRecords = [];
 let confirmedReservationRecords = [];
-let departmentNames = [];
 let isBookedDataLoaded = false;
 let lastUpdatedAt = null;
 let previousFocus = null;
@@ -98,7 +97,6 @@ function closeModal(id) {
         form.reset();
         form.hidden = false;
         bookingComplete.hidden = true;
-        hideDepartmentSuggestions();
         getRequiredElement('bookingModal').setAttribute('aria-labelledby', 'bookingModalTitle');
         submitBtn.disabled = false;
         submitBtn.innerText = '예약 확정';
@@ -335,75 +333,7 @@ function rememberReservationRecord(date, time, dept, name) {
 
     confirmedReservationRecords = mergeReservationRecords([record]);
     reservationRecords = mergeReservationRecords(reservationRecords);
-    departmentNames = uniqueStrings([...departmentNames, record.dept]);
-    renderDepartmentSuggestions(getRequiredElement('deptName').value);
     renderReservationSearch();
-}
-
-function getDepartmentMatches(query) {
-    return departmentNames
-        .filter((department) => fuzzyMatch(department, query))
-        .slice(0, 8);
-}
-
-function hideDepartmentSuggestions() {
-    const input = getRequiredElement('deptName');
-    const suggestions = getRequiredElement('deptSuggestions');
-    const toggle = getRequiredElement('deptSuggestionToggle');
-
-    suggestions.hidden = true;
-    suggestions.replaceChildren();
-    input.setAttribute('aria-expanded', 'false');
-    toggle.setAttribute('aria-expanded', 'false');
-    toggle.setAttribute('aria-label', '부서명 추천 펼치기');
-    toggle.textContent = '▾';
-}
-
-function renderDepartmentSuggestions(query) {
-    const input = getRequiredElement('deptName');
-    const suggestions = getRequiredElement('deptSuggestions');
-    const toggle = getRequiredElement('deptSuggestionToggle');
-    const rankedDepartments = getDepartmentMatches(query);
-
-    suggestions.replaceChildren();
-
-    if (rankedDepartments.length === 0 || !document.querySelector('#bookingModal.active')) {
-        hideDepartmentSuggestions();
-        return;
-    }
-
-    rankedDepartments.forEach((department) => {
-        const option = document.createElement('button');
-        const name = document.createElement('span');
-        const hint = document.createElement('span');
-
-        option.type = 'button';
-        option.className = 'dept-suggestion';
-        option.setAttribute('role', 'option');
-
-        name.className = 'dept-suggestion-name';
-        name.textContent = department;
-        hint.className = 'dept-suggestion-hint';
-        hint.textContent = '선택';
-
-        option.append(name, hint);
-        option.addEventListener('mousedown', (event) => {
-            event.preventDefault();
-        });
-        option.addEventListener('click', () => {
-            input.value = department;
-            hideDepartmentSuggestions();
-            input.focus();
-        });
-
-        suggestions.append(option);
-    });
-
-    suggestions.hidden = false;
-    input.setAttribute('aria-expanded', 'true');
-    toggle.setAttribute('aria-expanded', 'true');
-    toggle.setAttribute('aria-label', '부서명 추천 접기');
-    toggle.textContent = '▴';
 }
 
 function renderReservationSearch() {
@@ -564,15 +494,9 @@ function fetchBookedData() {
 
             serverBookedData = mergeConfirmedBookedData(normalizedData.booked);
             reservationRecords = mergeReservationRecords(normalizedData.records);
-            departmentNames = uniqueStrings([
-                ...normalizedData.departments,
-                ...departmentNames,
-                ...reservationRecords.map((record) => record.dept)
-            ]);
             isBookedDataLoaded = true;
             lastUpdatedAt = new Date();
             updateRefreshStatus(`마지막 갱신 ${formatUpdatedTime(lastUpdatedAt)}`);
-            renderDepartmentSuggestions(getRequiredElement('deptName').value);
             renderReservationSearch();
             renderSlots();
         })
@@ -602,7 +526,6 @@ function openBookingForm(time) {
     getRequiredElement('selectedDate').value = currentDate;
     getRequiredElement('selectedTime').value = time;
     getRequiredElement('displaySchedule').value = `${currentDate === '8.27' ? '8월 27일(목)' : '8월 28일(금)'} ${time}`;
-    renderDepartmentSuggestions(getRequiredElement('deptName').value);
     openModal('bookingModal');
 }
 
@@ -712,31 +635,6 @@ function bindEvents() {
         getRequiredElement('reservationSearchInput').value = '';
         renderReservationSearch();
         getRequiredElement('reservationSearchInput').focus();
-    });
-    getRequiredElement('deptName').addEventListener('input', (event) => {
-        renderDepartmentSuggestions(event.target.value);
-    });
-    getRequiredElement('deptName').addEventListener('focus', (event) => {
-        renderDepartmentSuggestions(event.target.value);
-    });
-    getRequiredElement('deptName').addEventListener('blur', () => {
-        window.setTimeout(hideDepartmentSuggestions, 120);
-    });
-    getRequiredElement('deptSuggestionToggle').addEventListener('mousedown', (event) => {
-        event.preventDefault();
-    });
-    getRequiredElement('deptSuggestionToggle').addEventListener('click', () => {
-        const input = getRequiredElement('deptName');
-        const suggestions = getRequiredElement('deptSuggestions');
-
-        if (suggestions.hidden) {
-            renderDepartmentSuggestions(input.value);
-            input.focus();
-            return;
-        }
-
-        hideDepartmentSuggestions();
-        input.focus();
     });
     getRequiredElement('userPhone').addEventListener('input', handlePhoneInput);
     getRequiredElement('refreshButton').addEventListener('click', fetchBookedData);

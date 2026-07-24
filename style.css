@@ -195,8 +195,6 @@ body.modal-open {
 }
 
 .btn:focus-visible,
-.dept-suggestion:focus-visible,
-.dept-suggestion-toggle:focus-visible,
 .search-clear:focus-visible,
 .search-input:focus-visible,
 .tab:focus-visible,
@@ -655,10 +653,6 @@ body.modal-open {
     color: #000;
 }
 
-.dept-input-wrap {
-    position: relative;
-}
-
 .form-group input {
     width: 100%;
     padding: 12px;
@@ -669,109 +663,9 @@ body.modal-open {
     font-family: inherit;
 }
 
-.dept-input-wrap input {
-    padding-right: 48px;
-}
-
-.dept-suggestion-toggle {
-    position: absolute;
-    top: 2px;
-    right: 2px;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: calc(100% - 4px);
-    padding: 0;
-    border: 0;
-    border-left: 1px solid #ddd6c8;
-    border-radius: 0 4px 4px 0;
-    background-color: #fffaf0;
-    color: #333;
-    font-family: inherit;
-    font-size: 15px;
-    font-weight: 900;
-    cursor: pointer;
-    transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
-}
-
-.dept-suggestion-toggle:hover {
-    background-color: #fff3cf;
-    color: #b71c1c;
-}
-
-.dept-suggestion-toggle[aria-expanded="true"] {
-    color: #b71c1c;
-}
-
 .form-group input:focus {
     outline: none;
     border-color: #b71c1c;
-}
-
-.dept-suggestions {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    right: 0;
-    z-index: 5;
-    display: grid;
-    gap: 6px;
-    max-height: 210px;
-    padding: 8px;
-    overflow-y: auto;
-    background-color: #fffaf0;
-    border: 1px solid #d8d0c1;
-    border-left: 5px solid #b71c1c;
-    border-radius: 6px;
-    box-shadow: 0 14px 28px rgba(38, 28, 10, 0.22);
-}
-
-.dept-suggestions[hidden] {
-    display: none;
-}
-
-.dept-suggestion {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    width: 100%;
-    min-height: 44px;
-    padding: 10px 11px;
-    border: 1px solid #e0d7c7;
-    border-radius: 6px;
-    background-color: #fff;
-    color: #111;
-    font-family: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
-}
-
-.dept-suggestion:hover,
-.dept-suggestion:active {
-    background-color: #fffbf2;
-    border-color: #b71c1c;
-}
-
-.dept-suggestion:active {
-    transform: translateY(1px);
-}
-
-.dept-suggestion-name {
-    font-size: 13px;
-    font-weight: 900;
-    overflow-wrap: anywhere;
-}
-
-.dept-suggestion-hint {
-    flex: 0 0 auto;
-    padding: 3px 7px;
-    border-radius: 4px;
-    background-color: #ffebee;
-    color: #b71c1c;
-    font-size: 11px;
-    font-weight: 900;
 }
 
 .schedule-input {
