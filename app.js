@@ -201,25 +201,26 @@ function showLoadError() {
     container.replaceChildren(loadingText);
 }
 
-function formatPhoneNumber(value) {
-    const digits = value.replace(/\D/g, '');
-    const extension = digits.startsWith('022660')
-        ? digits.slice(6, 10)
-        : digits.slice(-4);
+function formatOfficePhoneNumber(value) {
+    const digits = value.replace(/\D/g, '').slice(0, 10);
 
-    if (!extension) {
-        return '';
+    if (!digits.startsWith('02')) {
+        return digits;
     }
 
-    if (extension.length < 4) {
-        return `02-2660-${extension}`;
+    if (digits.length <= 2) {
+        return digits;
     }
 
-    return `02-2660-${extension.slice(0, 4)}`;
+    if (digits.length <= 6) {
+        return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+    }
+
+    return `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6)}`;
 }
 
 function handlePhoneInput(event) {
-    event.target.value = formatPhoneNumber(event.target.value);
+    event.target.value = formatOfficePhoneNumber(event.target.value);
 }
 
 function normalizeSearchText(value) {
@@ -554,10 +555,10 @@ function submitBooking(e) {
     const time = getRequiredElement('selectedTime').value;
     const dept = getRequiredElement('deptName').value;
     const name = getRequiredElement('userName').value;
-    const phone = formatPhoneNumber(getRequiredElement('userPhone').value);
+    const phone = formatOfficePhoneNumber(getRequiredElement('userPhone').value);
 
     if (!/^02-2660-\d{4}$/.test(phone)) {
-        alert('사내번호 끝 4자리를 입력해 주세요.');
+        alert('사내번호를 전체 형식으로 입력해 주세요. 예: 02-2660-0000');
         getRequiredElement('userPhone').focus();
         submitBtn.disabled = false;
         submitBtn.innerText = '예약 확정';

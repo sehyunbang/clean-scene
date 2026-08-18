@@ -734,6 +734,33 @@ body.modal-open {
     font-weight: 700;
 }
 
+.complete-notice {
+    margin: 16px 0 18px;
+    padding: 12px 13px;
+    border: 1px solid #d8d0c1;
+    border-left: 5px solid #b71c1c;
+    border-radius: 6px;
+    background-color: #fffaf0;
+    color: #2f2f2f;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.55;
+    text-align: left;
+}
+
+.complete-notice p {
+    margin: 0;
+}
+
+.complete-notice p + p {
+    margin-top: 8px;
+}
+
+.complete-notice strong {
+    color: #b71c1c;
+    font-weight: 900;
+}
+
 .reservation-search-modal {
     margin: 0;
     padding: 0;
