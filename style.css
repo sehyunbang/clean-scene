@@ -745,7 +745,7 @@ body.modal-open {
     font-size: 13px;
     font-weight: 700;
     line-height: 1.55;
-    text-align: left;
+    text-align: center;
 }
 
 .complete-notice p {
